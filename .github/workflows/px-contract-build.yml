@@ -6,28 +6,51 @@ on:
   pull_request:
     branches: [main]
 
+# Production pin: WAX CDT 4.1.0.
+# ghcr.io/antelopeio/cdt:4.1.0 is not a published tag. The digest locks the
+# image that `docker pull waxteam/cdt:v5.0.3wax02-v4.1.0` resolved.
+env:
+  CDT_IMAGE: waxteam/cdt:v5.0.3wax02-v4.1.0@sha256:2408eacffecc3774a2157da22b9a0388d6b86e6d70d3e212c0aa78a86877346a
+
 jobs:
   compile-and-verify:
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/antelopeio/cdt:4.1.0
+    # Checkout and artifact upload stay on the GitHub-hosted runner.
+    # This image ships cdt-cpp 4.1.0 and has no git or Node, so
+    # actions/checkout cannot run inside it as a job container.
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Pull pinned CDT image
+        run: docker pull "$CDT_IMAGE"
+
       - name: Compile
         run: |
           mkdir -p build
-          shopt -s nullglob
-          sources=(contracts/src/*.cpp)
-          if [ ${#sources[@]} -eq 0 ]; then
-            echo "No contracts/src/*.cpp — tooling-only quest."
-            exit 0
-          fi
-          cdt-cpp -I ./contracts/include -I ./include \
-            -O3 -Wall -Wextra -Werror --abigen \
-            "${sources[@]}" \
-            -o ./build/contract.wasm
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE":/work \
+            -w /work \
+            "$CDT_IMAGE" \
+            bash -lc '
+              set -euo pipefail
+              # Published image omits runtime libs that the toolchain loads:
+              # libz3.so.4 for clang, libxml2.so.2 for wasm-ld.
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libz3-4 libxml2 >/dev/null
+              shopt -s nullglob
+              sources=(contracts/src/*.cpp)
+              if [ ${#sources[@]} -eq 0 ]; then
+                echo "No contracts/src/*.cpp — tooling-only quest."
+                exit 0
+              fi
+              # CDT 4.1 headers trip -Wunused-parameter under -Werror.
+              # --abigen requires the wasm basename to match CONTRACT px_hybrid_blend.
+              cdt-cpp -I ./contracts/include -I ./include \
+                -O3 -Wall -Wextra -Werror -Wno-unused-parameter --abigen \
+                "${sources[@]}" \
+                -o ./build/px_hybrid_blend.wasm
+            '
 
       - name: SHA-256 manifest
         run: |
