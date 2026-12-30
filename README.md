@@ -4,6 +4,8 @@
 > **Sources:** [SOURCES.md](SOURCES.md)  
 > **Catalog:** [px-contract-examples-vault](https://github.com/pixel-journey/px-contract-examples-vault)
 
+One PXJ unit formats as `0.00000001 PXJ`. `99999999` is still `0.99999999 PXJ`. `100000000` is the first whole token. [ONE-UNIT.md](ONE-UNIT.md).
+
 **Goal:** A two-rail craft desk: **PXJ at 8 decimals** from `pixeljourney` plus NFT ingredients whose template and collection come from **chain rows**, not client claims.
 
 Spent PXJ is an unsent transfer to `ft_sink` (not a token burn). Burn and mint bodies are unsent sketches — no WAX node calls.
