@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    uses: pixel-journey/pixel-journey-standards/.github/workflows/reusable-node-ci.yml@main
+    with:
+      node-version: "22"
+      working-directory: "."
+  compile:
+    uses: pixel-journey/pixel-journey-standards/.github/workflows/reusable-antelope-contract-compile.yml@main
+    with:
+      working-directory: "."
+      source-glob: contracts/src/*.cpp
+      contract-name: px_hybrid_blend
+      determinism-check: true
